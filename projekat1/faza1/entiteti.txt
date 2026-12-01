@@ -1,0 +1,93 @@
+PREGLED ENTITETA - BLUESKY API
+==============================
+
+Izvori:
+- Jetstream (WebSocket): wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents
+  ne treba kljuc, salje sve sto se desava na mrezi uzivo
+- javni REST: https://public.api.bsky.app/xrpc  (ne treba kljuc)
+- REST sa prijavom: https://bsky.social/xrpc  (treba token iz createSession)
+
+
+1. DOGADJAJ IZ JETSTREAM-a
+--------------------------
+svaka poruka: { "$type": "message", "payload": { ... } }
+
+payload ima:
+- did          - id autora (did:plc:...)
+- collection   - sta je (post, like, repost)
+- operation    - create / update / delete
+- rkey         - id zapisa
+- record       - sadrzaj (nema ga kad je delete)
+- seq          - broj dogadjaja, sluzi za nastavak (cursor)
+- time         - kad je Jetstream video dogadjaj
+
+pored commit dogadjaja stizu i identity i account (njih ne koristim, filter kinds=commit)
+
+
+2. POST (app.bsky.feed.post)
+----------------------------
+record:
+- text        - tekst posta
+- langs       - jezik, npr ["en"]  (nekad ga nema)
+- createdAt   - vreme objave sa telefona/racunara korisnika
+- reply       - ako je odgovor: parent.uri i root.uri
+- facets      - hashtag (#tag), link (#link), pominjanje (#mention)
+- embed       - slika, link, citat, video
+
+
+3. LIKE (app.bsky.feed.like)
+----------------------------
+record:
+- subject.uri  - koji post je lajkovan
+- createdAt
+
+
+4. REPOST (app.bsky.feed.repost)
+--------------------------------
+record:
+- subject.uri  - koji post je repostovan
+- createdAt
+
+
+5. DELETE
+---------
+nema record, samo did, collection, rkey
+(ne zna se sta je bilo u obrisanom postu)
+
+
+6. PROFIL (REST getProfile)
+---------------------------
+- did, handle, displayName, description
+- followersCount, followsCount, postsCount
+- avatar, createdAt
+
+
+7. POST PREKO REST-a (searchPosts, getAuthorFeed)
+-------------------------------------------------
+isto kao post iz Jetstream-a + author i brojke:
+likeCount, repostCount, replyCount, quoteCount
+(ovih brojki nema u Jetstream-u)
+
+
+8. SESIJA (createSession)
+-------------------------
+- did, handle
+- accessJwt   - token, vazi oko 2 sata
+- refreshJwt  - za novi token
+
+
+NAPOMENE
+--------
+- isti post se prepoznaje po did + rkey
+- link na post: at://did/collection/rkey
+- langs nekad fali ili je pogresan, salje ga aplikacija korisnika (cesto jezik telefona)
+- createdAt je vreme sa uredjaja korisnika, moze kasniti ili biti u buducnosti
+- time je vreme kad je Jetstream primio dogadjaj, isti sat za sve, zato koristim time
+
+
+IZVORI
+------
+- Jetstream (1, 5): https://bsky.network/docs/jetstream/
+- post (2):        https://bsky.network/docs/about-bluesky-content/posts
+- REST (6, 7, 8):  https://endpoints.bsky.app/
+- like, repost i napomene: iz poruka u Postman-u i test_jetstream.py

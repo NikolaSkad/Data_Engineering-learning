@@ -1,0 +1,3 @@
+.env
+# lokalne beleske i test skripte, samo kod mene
+local/

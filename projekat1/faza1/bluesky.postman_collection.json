@@ -1,0 +1,392 @@
+{
+  "info": {
+    "name": "Bluesky API",
+    "description": "Faza I: provera pristupa Bluesky REST API-ju.\n\n1. Javno: public.api.bsky.app, bez tokena.\n2. Sa prijavom: bsky.social, token iz createSession.\n\nPre pokretanja izaberi environment 'Bluesky' sa promenljivama handle i app_password.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "handle",
+      "value": "0xnikola.bsky.social"
+    },
+    {
+      "key": "public_base",
+      "value": "https://public.api.bsky.app/xrpc"
+    },
+    {
+      "key": "auth_base",
+      "value": "https://bsky.social/xrpc"
+    },
+    {
+      "key": "actor",
+      "value": "bsky.app"
+    },
+    {
+      "key": "search_q",
+      "value": "serbia"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Javno (bez tokena)",
+      "item": [
+        {
+          "name": "resolveHandle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ima did', () => pm.expect(pm.response.json().did).to.match(/^did:/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{public_base}}/com.atproto.identity.resolveHandle?handle={{handle}}",
+              "host": [
+                "{{public_base}}"
+              ],
+              "path": [
+                "com.atproto.identity.resolveHandle"
+              ],
+              "query": [
+                {
+                  "key": "handle",
+                  "value": "{{handle}}"
+                }
+              ]
+            },
+            "description": "DID za handle. Dokumentacija: https://docs.bsky.app/docs/api/com-atproto-identity-resolve-handle"
+          }
+        },
+        {
+          "name": "getProfile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ima followersCount', () => pm.expect(pm.response.json()).to.have.property('followersCount'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{public_base}}/app.bsky.actor.getProfile?actor={{actor}}",
+              "host": [
+                "{{public_base}}"
+              ],
+              "path": [
+                "app.bsky.actor.getProfile"
+              ],
+              "query": [
+                {
+                  "key": "actor",
+                  "value": "{{actor}}"
+                }
+              ]
+            },
+            "description": "Profil naloga: ime, opis, broj pratilaca i postova. Dokumentacija: https://docs.bsky.app/docs/api/app-bsky-actor-get-profile"
+          }
+        },
+        {
+          "name": "getAuthorFeed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const feed = pm.response.json().feed || [];",
+                  "pm.test('ima postova', () => pm.expect(feed.length).to.be.above(0));",
+                  "// URI prvog posta se pamti za getPostThread i getLikes",
+                  "if (feed.length) { pm.collectionVariables.set('post_uri', feed[0].post.uri); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{public_base}}/app.bsky.feed.getAuthorFeed?actor={{actor}}&limit=5",
+              "host": [
+                "{{public_base}}"
+              ],
+              "path": [
+                "app.bsky.feed.getAuthorFeed"
+              ],
+              "query": [
+                {
+                  "key": "actor",
+                  "value": "{{actor}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "Poslednji postovi naloga. Upisuje post_uri za sledeca dva zahteva."
+          }
+        },
+        {
+          "name": "getPostThread",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{public_base}}/app.bsky.feed.getPostThread?uri={{post_uri}}&depth=1",
+              "host": [
+                "{{public_base}}"
+              ],
+              "path": [
+                "app.bsky.feed.getPostThread"
+              ],
+              "query": [
+                {
+                  "key": "uri",
+                  "value": "{{post_uri}}"
+                },
+                {
+                  "key": "depth",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Post sa odgovorima. Pokreni posle getAuthorFeed (treba post_uri)."
+          }
+        },
+        {
+          "name": "getLikes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{public_base}}/app.bsky.feed.getLikes?uri={{post_uri}}&limit=5",
+              "host": [
+                "{{public_base}}"
+              ],
+              "path": [
+                "app.bsky.feed.getLikes"
+              ],
+              "query": [
+                {
+                  "key": "uri",
+                  "value": "{{post_uri}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "Ko je lajkovao post. Pokreni posle getAuthorFeed (treba post_uri)."
+          }
+        },
+        {
+          "name": "getFollowers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{public_base}}/app.bsky.graph.getFollowers?actor={{actor}}&limit=5",
+              "host": [
+                "{{public_base}}"
+              ],
+              "path": [
+                "app.bsky.graph.getFollowers"
+              ],
+              "query": [
+                {
+                  "key": "actor",
+                  "value": "{{actor}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "Pratioci naloga."
+          }
+        },
+        {
+          "name": "searchPosts bez tokena (ocekivano 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('bez prijave nije dozvoljeno (403)', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{public_base}}/app.bsky.feed.searchPosts?q={{search_q}}&limit=3",
+              "host": [
+                "{{public_base}}"
+              ],
+              "path": [
+                "app.bsky.feed.searchPosts"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_q}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "NAMERNO vraca 403, ne popravljati. Dokaz da searchPosts na javnom hostu (public.api.bsky.app) trazi prijavu. Test prolazi kad server odbije zahtev. Ista pretraga sa tokenom je u folderu 2. Sa prijavom."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Sa prijavom",
+      "item": [
+        {
+          "name": "createSession",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "// token se upisuje u environment, koristi ga searchPosts",
+                  "pm.environment.set('token', body.accessJwt);",
+                  "pm.test('token postavljen', () => pm.expect(body.accessJwt).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{handle}}\",\n  \"password\": \"{{app_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{auth_base}}/com.atproto.server.createSession",
+              "host": [
+                "{{auth_base}}"
+              ],
+              "path": [
+                "com.atproto.server.createSession"
+              ]
+            },
+            "description": "Prijava sa handle-om i app password-om. Upisuje token u environment. Dokumentacija: https://docs.bsky.app/docs/api/com-atproto-server-create-session"
+          }
+        },
+        {
+          "name": "searchPosts sa tokenom",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ima postova', () => pm.expect(pm.response.json().posts.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{auth_base}}/app.bsky.feed.searchPosts?q={{search_q}}&limit=3",
+              "host": [
+                "{{auth_base}}"
+              ],
+              "path": [
+                "app.bsky.feed.searchPosts"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_q}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "Pretraga postova, trazi prijavu. Pokreni posle createSession. Dokumentacija: https://docs.bsky.app/docs/api/app-bsky-feed-search-posts"
+          }
+        }
+      ]
+    }
+  ]
+}
