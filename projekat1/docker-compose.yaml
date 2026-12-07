@@ -62,10 +62,60 @@ services:
     depends_on: [minio, kafka]
     networks: [bluesky]
 
+  spark-master:
+    build: ./faza3/spark
+    image: bluesky-spark:latest
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master
+    ports:
+      - 7077:7077
+      - 8081:8080 # spark master UI (8080 je kafka-ui)
+    networks: [bluesky]
+
+  spark-worker:
+    build: ./faza3/spark
+    image: bluesky-spark:latest
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    environment:
+      SPARK_WORKER_CORES: 2 # 2 taska paralelno po workeru
+      SPARK_WORKER_MEMORY: 1g # memorija za executore na ovom workeru
+      SPARK_DAEMON_MEMORY: 512m # sam worker proces
+    depends_on: [spark-master]
+    deploy:
+      replicas: 2
+    networks: [bluesky]
+
+  submit:
+    build: ./faza3/spark
+    image: bluesky-spark:latest
+    command: sleep infinity
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    depends_on: [spark-master, minio]
+    ports:
+      - 4040:4040
+    volumes:
+      - ./faza3:/opt/app:ro
+    networks: [bluesky]
+
+  postgres:
+    image: postgres:18
+    restart: on-failure
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - 5432:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks: [bluesky]
+
 volumes:
   minio_data:
   nifi_conf:
   nifi_state:
+  postgres_data:
 
 networks:
   bluesky:
