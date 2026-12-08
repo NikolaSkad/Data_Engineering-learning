@@ -77,8 +77,8 @@ def clean_hour(spark: SparkSession, kind: Kind, date: str, hour: int):
     df = df.filter((F.col("operation") != "create") | F.col(content).isNotNull())
     complete = df.count()
 
-    # duplikati
-    df = df.dropDuplicates(["did", "rkey", "seq"])
+    # duplikati, bez seq jer isti zapis zna da stigne vise puta sa drugim seq
+    df = df.dropDuplicates(["did", "collection", "rkey", "operation"])
 
     # hashtagovi
     if kind == "post":
