@@ -61,9 +61,19 @@ def hashtag_daily(posts: DataFrame) -> DataFrame:
     )
 
 
-def dq_batch_hourly(quality: DataFrame) -> DataFrame:
-    # clean = create + update + delete, written = create + update
-    return quality.withColumn("deleted", F.col("clean") - F.col("written"))
+def dq_batch_hourly(quality: DataFrame, deletes: DataFrame) -> DataFrame:
+    # deleted se broji iz deletes, a ne clean - written
+    # (like/repost zna da ima update, koji nije ni upisan ni obrisan)
+    deleted = (
+        deletes.withColumn("kind", F.substring_index("collection", ".", -1))
+        # u quality je event_hour long
+        .withColumn("event_hour", F.col("event_hour").cast("long"))
+        .groupBy("event_date", "event_hour", "kind")
+        .agg(F.count("*").alias("deleted"))
+    )
+    return quality.join(
+        deleted, ["event_date", "event_hour", "kind"], "left"
+    ).fillna(0, subset=["deleted"])
 
 
 def top_accounts_daily(
@@ -124,7 +134,7 @@ def main():
     activity_h = activity_hourly(posts, likes, reposts, deletes)
     langs_by_day = lang_daily(posts)
     hashtags_by_day = hashtag_daily(posts)
-    dq = dq_batch_hourly(quality)
+    dq = dq_batch_hourly(quality, deletes)
     top_accounts = top_accounts_daily(posts, likes, reposts, deletes)
 
     write_pg(activity_h, "activity_hourly", date)

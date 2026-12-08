@@ -1,0 +1,51 @@
+-- koliko redova po tabeli i danu
+SELECT 'activity_hourly' AS t, event_date, count(*) FROM history.activity_hourly GROUP BY event_date
+UNION ALL SELECT 'lang_daily', event_date, count(*) FROM history.lang_daily GROUP BY event_date
+UNION ALL SELECT 'hashtag_daily', event_date, count(*) FROM history.hashtag_daily GROUP BY event_date
+UNION ALL SELECT 'top_accounts_daily', event_date, count(*) FROM history.top_accounts_daily GROUP BY event_date
+UNION ALL SELECT 'dq_batch_hourly', event_date, count(*) FROM history.dq_batch_hourly GROUP BY event_date
+ORDER BY 1, 2;
+
+
+-- provera: dq_batch_hourly vs activity_hourly po satu
+WITH a AS (
+    SELECT event_date, event_hour, split_part(collection, '.', 4) AS kind,
+        sum(events) FILTER (WHERE operation <> 'delete') AS written,
+        sum(events) FILTER (WHERE operation = 'delete') AS deleted
+    FROM history.activity_hourly
+    GROUP BY 1, 2, 3
+)
+SELECT d.event_date, d.event_hour, d.kind,
+    d.written, a.written AS a_written,
+    d.deleted, a.deleted AS a_deleted,
+    d.written = a.written AND d.deleted = a.deleted AS ok
+FROM history.dq_batch_hourly d
+LEFT JOIN a USING (event_date, event_hour, kind)
+ORDER BY 1, 2, 3;
+
+
+-- isto, samo redovi koji se ne slazu (treba 0 redova)
+WITH a AS (
+    SELECT event_date, event_hour, split_part(collection, '.', 4) AS kind,
+        sum(events) FILTER (WHERE operation <> 'delete') AS written,
+        sum(events) FILTER (WHERE operation = 'delete') AS deleted
+    FROM history.activity_hourly
+    GROUP BY 1, 2, 3
+)
+SELECT d.event_date, d.event_hour, d.kind, d.written, a.written AS a_written, d.deleted, a.deleted AS a_deleted
+FROM history.dq_batch_hourly d
+LEFT JOIN a USING (event_date, event_hour, kind)
+WHERE NOT (d.written = a.written AND d.deleted = a.deleted);
+
+
+-- top 10 hashtagova po danu (po broju autora)
+SELECT event_date, hashtag, posts, authors
+FROM history.hashtag_daily
+ORDER BY event_date, authors DESC
+LIMIT 30;
+
+
+-- top jezici za 2026-12-08
+SELECT lang, posts FROM history.lang_daily
+WHERE event_date = '2026-12-08'
+ORDER BY posts DESC LIMIT 15;
