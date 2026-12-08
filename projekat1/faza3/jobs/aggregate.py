@@ -71,9 +71,9 @@ def dq_batch_hourly(quality: DataFrame, deletes: DataFrame) -> DataFrame:
         .groupBy("event_date", "event_hour", "kind")
         .agg(F.count("*").alias("deleted"))
     )
-    return quality.join(
-        deleted, ["event_date", "event_hour", "kind"], "left"
-    ).fillna(0, subset=["deleted"])
+    return quality.join(deleted, ["event_date", "event_hour", "kind"], "left").fillna(
+        0, subset=["deleted"]
+    )
 
 
 def top_accounts_daily(
