@@ -1,12 +1,10 @@
 import argparse
 from datetime import datetime, timedelta
 
+from common import DELTA_S3, RAW_S3, create_spark_session
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from schema import SCHEMA, Kind
-
-RAW_S3 = "s3a://bluesky/raw"
-DELTA_S3 = "s3a://bluesky/delta"
 
 # polja koja imaju sve tri vrste
 COMMON_FIELDS = ["did", "rkey", "collection", "operation", "seq"]
@@ -113,19 +111,13 @@ def write_delta(df: DataFrame, table: str, date: str, hour: int):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--date", default="2026-12-03")
-    parser.add_argument("--hour", type=int, default=22)
+    parser.add_argument("--date", default="2026-12-07")
+    parser.add_argument("--hour", type=int, default=21)
     args = parser.parse_args()
     date = args.date
     hour = args.hour
 
-    spark = (
-        SparkSession.builder.appName("clean")
-        .config("spark.sql.session.timeZone", "UTC")
-        # 4 = ukupno jezgara na workerima, inace 200 malih fajlova po tabeli
-        .config("spark.sql.shuffle.partitions", "4")
-        .getOrCreate()
-    )
+    spark = create_spark_session("clean")
 
     posts_all, posts_stats = clean_hour(spark, "post", date, hour)
     likes_all, likes_stats = clean_hour(spark, "like", date, hour)
