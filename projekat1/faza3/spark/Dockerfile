@@ -10,6 +10,9 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python
 ENV UV_PYTHON_BIN_DIR=/usr/local/bin
 RUN uv python install 3.14
 
+# psycopg za DELETE u postgres pre upisa
+RUN uv pip install --python /usr/local/bin/python3.14 --system --break-system-packages "psycopg[binary]==3.3.10"
+
 # driver i executori koriste isti python
 ENV PYSPARK_PYTHON=/usr/local/bin/python3.14
 

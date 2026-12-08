@@ -1,6 +1,6 @@
 import argparse
 
-from common import DELTA_S3, create_spark_session
+from common import DELTA_S3, PG_PROPS, PG_URL, create_spark_session, pg_connect
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
@@ -13,14 +13,103 @@ def read_delta(spark: SparkSession, table: str, date: str) -> DataFrame:
     )
 
 
+def activity_hourly(
+    posts: DataFrame, likes: DataFrame, reposts: DataFrame, deletes: DataFrame
+) -> DataFrame:
+    cols = ["event_date", "event_hour", "collection", "operation"]
+    return (
+        posts.select(cols)
+        .unionByName(likes.select(cols))
+        .unionByName(reposts.select(cols))
+        .unionByName(deletes.select(cols))
+        .groupBy(cols)
+        .count()
+        .withColumnRenamed("count", "events")
+    )
+
+
+def lang_daily(posts: DataFrame) -> DataFrame:
+    # samo novi postovi, update je isti post
+    posts = posts.filter(F.col("operation") == "create")
+
+    # en-US -> en - bez duplikata u istom postu
+    langs = F.array_distinct(
+        F.transform("langs", lambda x: F.lower(F.split(x, "-")[0]))
+    )
+    return (
+        posts.select("event_date", F.explode_outer(langs).alias("lang"))
+        # post bez jezika (NULL ili []) -> unknown
+        .withColumn("lang", F.coalesce("lang", F.lit("unknown")))
+        .groupBy("event_date", "lang")
+        .count()
+        .withColumnRenamed("count", "posts")
+    )
+
+
+def hashtag_daily(posts: DataFrame) -> DataFrame:
+    return (
+        posts.filter(F.col("operation") == "create")
+        # jedan red po hashtagu, post bez hashtaga otpada
+        .select("event_date", "did", F.explode("hashtags").alias("hashtag"))
+        .filter(F.col("hashtag") != "")
+        .groupBy("event_date", "hashtag")
+        .agg(
+            F.count("*").alias("posts"),
+            # razliciti nalozi, bot sa 1000 postova se broji jednom
+            F.countDistinct("did").alias("authors"),
+        )
+    )
+
+
+def dq_batch_hourly(quality: DataFrame) -> DataFrame:
+    # clean = create + update + delete, written = create + update
+    return quality.withColumn("deleted", F.col("clean") - F.col("written"))
+
+
+def top_accounts_daily(
+    posts: DataFrame,
+    likes: DataFrame,
+    reposts: DataFrame,
+    deletes: DataFrame,
+    n: int = 100,
+) -> DataFrame:
+    cols = ["event_date", "did"]
+
+    return (
+        posts.select(cols)
+        .unionByName(likes.select(cols))
+        .unionByName(reposts.select(cols))
+        .unionByName(deletes.select(cols))
+        .groupBy(cols)
+        .count()
+        .withColumnRenamed("count", "events")
+        # samo n najaktivnijih naloga u danu
+        .orderBy(F.desc("events"))
+        .limit(n)
+    )
+
+
+def write_pg(df: DataFrame, table: str, date: str):
+    # prvo brisanje dana, da ponovno pokretanje ne napravi duplikate
+    delete_day(table, date)
+    df.write.jdbc(PG_URL, f"history.{table}", mode="append", properties=PG_PROPS)
+
+
+def delete_day(table: str, date: str):
+    # with sam uradi commit i zatvori konekciju
+    with pg_connect() as conn:
+        cur = conn.execute(
+            f"DELETE FROM history.{table} WHERE event_date = %s", (date,)
+        )
+        print(table, "obrisano", cur.rowcount)
+
+
 def main():
     # parsiranje argumenata
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", default="2026-12-07")
-    parser.add_argument("--hour", type=int, default=21)
     args = parser.parse_args()
     date = args.date
-    # hour = args.hour
 
     # kreiranje spark sesije
     spark = create_spark_session("aggregate")
@@ -32,14 +121,17 @@ def main():
     deletes = read_delta(spark, "deletes", date)
     quality = read_delta(spark, "quality", date)
 
-    for name, df in [
-        ("posts", posts),
-        ("likes", likes),
-        ("reposts", reposts),
-        ("deletes", deletes),
-        ("quality", quality),
-    ]:
-        print(name, df.count())
+    activity_h = activity_hourly(posts, likes, reposts, deletes)
+    langs_by_day = lang_daily(posts)
+    hashtags_by_day = hashtag_daily(posts)
+    dq = dq_batch_hourly(quality)
+    top_accounts = top_accounts_daily(posts, likes, reposts, deletes)
+
+    write_pg(activity_h, "activity_hourly", date)
+    write_pg(langs_by_day, "lang_daily", date)
+    write_pg(hashtags_by_day, "hashtag_daily", date)
+    write_pg(top_accounts, "top_accounts_daily", date)
+    write_pg(dq, "dq_batch_hourly", date)
 
     spark.stop()
 

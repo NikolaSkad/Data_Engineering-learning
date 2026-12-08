@@ -16,5 +16,6 @@ target-version = "py314"
 
 [dependency-groups]
 dev = [
+    "psycopg[binary]==3.3.10",
     "pyspark==4.2.0",
 ]
