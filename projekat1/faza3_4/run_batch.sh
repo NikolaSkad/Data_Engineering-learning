@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pokrece cron svaki sat (ili rucno), iz bilo kog foldera:
-#   bash faza3/run_batch.sh                  prethodni pun sat (UTC)
-#   bash faza3/run_batch.sh 2026-12-08 19    zadati sat
+#   bash faza3_4/run_batch.sh                  prethodni pun sat (UTC)
+#   bash faza3_4/run_batch.sh 2026-12-08 19    zadati sat
 # clean.py za taj sat, pa aggregate.py za taj dan. Log: local/logs/batch.log
 set -euo pipefail
 

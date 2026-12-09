@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Pokrece se sa maca, iz projekat1:
-#   bash faza3/backfill.sh                    sati koji fale (ima ih u raw, nema u postgres-u)
+#   bash faza3_4/backfill.sh                    sati koji fale (ima ih u raw, nema u postgres-u)
 #                                             + sati u koje je stigao fajl posle obrade
-#   bash faza3/backfill.sh --sve              svi sati iz raw (kad se promeni clean.py)
-#   bash faza3/backfill.sh --samo-aggregate   samo aggregate za sve dane (kad se menja samo aggregate.py)
+#   bash faza3_4/backfill.sh --sve              svi sati iz raw (kad se promeni clean.py)
+#   bash faza3_4/backfill.sh --samo-aggregate   samo aggregate za sve dane (kad se menja samo aggregate.py)
 set -euo pipefail
 
 MODE=${1:-}

@@ -38,6 +38,10 @@ services:
       KAFKA_NUM_PARTITIONS: 3
       # koliko dugo kafka cuva poruke (default 7 dana), istorija je u minio
       KAFKA_LOG_RETENTION_HOURS: 24
+      # poruke na volume, da prezive restart kontejnera (bitno za streaming checkpoint)
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka_data:/var/lib/kafka/data
     networks: [bluesky]
 
   # UI za Kafku (brokeri, topici)
@@ -69,7 +73,7 @@ services:
     networks: [bluesky]
 
   spark-master:
-    build: ./faza3/spark
+    build: ./faza3_4/spark
     image: bluesky-spark:latest
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master
     ports:
@@ -78,7 +82,7 @@ services:
     networks: [bluesky]
 
   spark-worker:
-    build: ./faza3/spark
+    build: ./faza3_4/spark
     image: bluesky-spark:latest
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
     environment:
@@ -91,7 +95,7 @@ services:
     networks: [bluesky]
 
   submit:
-    build: ./faza3/spark
+    build: ./faza3_4/spark
     image: bluesky-spark:latest
     command: sleep infinity
     environment:
@@ -104,7 +108,7 @@ services:
     ports:
       - 4040:4040
     volumes:
-      - ./faza3:/opt/app:ro
+      - ./faza3_4:/opt/app:ro
     networks: [bluesky]
 
   postgres:
@@ -141,8 +145,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      # putanja faza3 na macu (docker pravi kontejner na macu, pa mu treba mac putanja), compose se pokrece iz projekat1
-      FAZA3_HOST: ${PWD}/faza3
+      # putanja faza3_4 na macu (docker pravi kontejner na macu, pa mu treba mac putanja), compose se pokrece iz projekat1
+      FAZA3_HOST: ${PWD}/faza3_4
     # prvo upise lozinku u fajl, pa standalone (sam napravi tabele u bazi i pali sve delove)
     command:
       - bash
@@ -153,7 +157,7 @@ services:
     ports:
       - 8082:8080 # airflow UI (8080 kafka-ui, 8081 spark)
     volumes:
-      - ./faza3/dags:/opt/airflow/dags:ro
+      - ./faza3_4/dags:/opt/airflow/dags:ro
       - airflow_logs:/opt/airflow/logs
       # DockerOperator pali spark kontejnere (bluesky-spark image) preko docker-a sa maca
       - /var/run/docker.sock:/var/run/docker.sock
@@ -162,6 +166,7 @@ services:
 
 volumes:
   minio_data:
+  kafka_data:
   nifi_conf:
   nifi_state:
   postgres_data:

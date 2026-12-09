@@ -31,4 +31,10 @@ ADD --chmod=644 ${MAVEN}/io/delta/delta-storage/4.4.1/delta-storage-4.4.1.jar /o
 # postgres jdbc
 ADD --chmod=644 ${MAVEN}/org/postgresql/postgresql/42.7.15/postgresql-42.7.15.jar /opt/spark/jars/
 
+# kafka za streaming (faza 4)
+ADD --chmod=644 ${MAVEN}/org/apache/spark/spark-sql-kafka-0-10_2.13/4.2.0/spark-sql-kafka-0-10_2.13-4.2.0.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/apache/spark/spark-token-provider-kafka-0-10_2.13/4.2.0/spark-token-provider-kafka-0-10_2.13-4.2.0.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/apache/kafka/kafka-clients/3.9.2/kafka-clients-3.9.2.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/apache/commons/commons-pool2/2.13.1/commons-pool2-2.13.1.jar /opt/spark/jars/
+
 USER spark

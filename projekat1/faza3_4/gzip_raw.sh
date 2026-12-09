@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Stari .json u raw pretvara u .json.gz (NiFi od 7b pise samo .json.gz).
 # Pokrece se sa maca, iz projekat1:
-#   bash faza3/gzip_raw.sh --dry-run                    samo ispise sta bi radio
-#   bash faza3/gzip_raw.sh raw/app.bsky.feed.post/date=2026-12-03/hour=22/
-#   bash faza3/gzip_raw.sh                              ceo raw/
+#   bash faza3_4/gzip_raw.sh --dry-run                    samo ispise sta bi radio
+#   bash faza3_4/gzip_raw.sh raw/app.bsky.feed.post/date=2026-12-03/hour=22/
+#   bash faza3_4/gzip_raw.sh                              ceo raw/
 # Original se brise tek kad je raspakovan .json.gz iste velicine kao original.
 set -euo pipefail
 
