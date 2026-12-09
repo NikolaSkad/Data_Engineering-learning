@@ -13,6 +13,9 @@ default_args = {
     "owner": "nikola",
     "retries": 2,  # kad task padne, ponovi ga jos 2 puta
     "retry_delay": timedelta(minutes=5),  # cekaj 5 min izmedju pokusaja
+    "execution_timeout": timedelta(
+        minutes=10
+    ),  # ako zaglavi prekini ga, ceo DAG je gotov za 2-3min max
 }
 
 # isto za oba taska
