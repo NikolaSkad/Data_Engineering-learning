@@ -120,11 +120,52 @@ services:
       - postgres_data:/var/lib/postgresql
     networks: [bluesky]
 
+  airflow:
+    image: apache/airflow:3.4.0
+    restart: unless-stopped
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      # metadata airflow-a u nasem postgres-u, posebna baza airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      # login: korisnik i lozinka iz .env
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: ${AIRFLOW_USER}:admin
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/passwords.json
+      AIRFLOW_USER: ${AIRFLOW_USER}
+      AIRFLOW_PASSWORD: ${AIRFLOW_PASSWORD}
+      # za DockerOperator: spark kontejneri dobijaju iste promenljive kao submit
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # putanja faza3 na macu (docker pravi kontejner na macu, pa mu treba mac putanja), compose se pokrece iz projekat1
+      FAZA3_HOST: ${PWD}/faza3
+    # prvo upise lozinku u fajl, pa standalone (sam napravi tabele u bazi i pali sve delove)
+    command:
+      - bash
+      - -c
+      - |
+        echo "{\"$$AIRFLOW_USER\": \"$$AIRFLOW_PASSWORD\"}" > /opt/airflow/passwords.json
+        exec airflow standalone
+    ports:
+      - 8082:8080 # airflow UI (8080 kafka-ui, 8081 spark)
+    volumes:
+      - ./faza3/dags:/opt/airflow/dags:ro
+      - airflow_logs:/opt/airflow/logs
+      # DockerOperator pali spark kontejnere (bluesky-spark image) preko docker-a sa maca
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on: [postgres]
+    networks: [bluesky]
+
 volumes:
   minio_data:
   nifi_conf:
   nifi_state:
   postgres_data:
+  airflow_logs:
 
 networks:
   bluesky:

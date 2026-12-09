@@ -16,6 +16,10 @@ target-version = "py314"
 
 [dependency-groups]
 dev = [
+    "apache-airflow==3.4.0",
+    "apache-airflow-providers-docker==4.6.1",
+    "docker==7.2.0",
     "psycopg[binary]==3.3.10",
     "pyspark==4.2.0",
+    "types-docker==7.2.0.20261204",
 ]
