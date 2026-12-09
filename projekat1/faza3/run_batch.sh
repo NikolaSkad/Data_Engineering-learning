@@ -16,6 +16,9 @@ exec > >(tee -a local/logs/batch.log) 2>&1
 if [ $# -eq 2 ]; then
     d=$1
     h=$2
+elif [ $# -ne 0 ]; then
+    echo "treba 0 ili 2 argumenta (dan sat), dobio $#: $*"
+    exit 1
 else
     # dan i sat iz istog trenutka (pre sat vremena), da u 00:15 bude juce 23h
     d=$(date -u -v-1H +%Y-%m-%d)
@@ -33,9 +36,12 @@ fi
 trap 'rmdir "$LOCK"' EXIT
 
 echo "$(date -u '+%F %T') start $d $h"
+# vreme pocetka, da backfill zna da li je posle stigao jos neki fajl za ovaj sat
+t=$(date -u +%Y-%m-%dT%H:%M:%S)
 
 # aggregate krece samo ako je clean uspeo (set -e)
 docker compose exec -T submit bash /opt/app/submit.sh jobs/clean.py --date "$d" --hour "$h"
+printf 'date=%s/hour=%02d %s\n' "$d" "$h" "$t" >> local/logs/obradjeno.txt
 docker compose exec -T submit bash /opt/app/submit.sh jobs/aggregate.py --date "$d"
 
 echo "$(date -u '+%F %T') kraj $d $h"

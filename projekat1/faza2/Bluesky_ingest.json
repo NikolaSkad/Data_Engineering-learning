@@ -4,7 +4,10 @@
     "instanceIdentifier": "3d5ef406-01a2-1000-cefb-c77a0749f666",
     "name": "Bluesky ingest",
     "comments": "",
-    "position": { "x": -586.5, "y": -351.0 },
+    "position": {
+      "x": -432.0,
+      "y": -344.0
+    },
     "processGroups": [],
     "remoteProcessGroups": [],
     "processors": [
@@ -13,7 +16,10 @@
         "instanceIdentifier": "3d7d9b84-01a2-1000-dd54-1e9c2685d9b7",
         "name": "Jetstream ulaz",
         "comments": "",
-        "position": { "x": -237.5, "y": -250.0 },
+        "position": {
+          "x": 0.0,
+          "y": -376.0
+        },
         "type": "org.apache.nifi.processors.websocket.ConnectWebSocket",
         "bundle": {
           "group": "org.apache.nifi",
@@ -69,7 +75,10 @@
         "instanceIdentifier": "3db0c7bd-01a2-1000-4afc-7fa5874843c5",
         "name": "Kafka izlaz",
         "comments": "",
-        "position": { "x": -224.0, "y": 296.0 },
+        "position": {
+          "x": 8.0,
+          "y": 176.0
+        },
         "type": "org.apache.nifi.kafka.processors.PublishKafka",
         "bundle": {
           "group": "org.apache.nifi",
@@ -77,7 +86,7 @@
           "version": "2.7.2"
         },
         "properties": {
-          "compression.type": "none",
+          "compression.type": "zstd",
           "acks": "all",
           "Message Demarcator": null,
           "Kafka Key Attribute Encoding": "utf-8",
@@ -257,7 +266,10 @@
         "bulletinLevel": "WARN",
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 1,
-        "autoTerminatedRelationships": ["success", "failure"],
+        "autoTerminatedRelationships": [
+          "success",
+          "failure"
+        ],
         "scheduledState": "ENABLED",
         "retryCount": 10,
         "retriedRelationships": [],
@@ -271,7 +283,10 @@
         "instanceIdentifier": "3ded47ed-01a2-1000-cdb1-1580bbc89401",
         "name": "MinIO izlaz S3",
         "comments": "",
-        "position": { "x": -912.0, "y": 552.0 },
+        "position": {
+          "x": -952.0,
+          "y": 848.0
+        },
         "type": "org.apache.nifi.processors.aws.s3.PutS3Object",
         "bundle": {
           "group": "org.apache.nifi",
@@ -531,7 +546,81 @@
         "bulletinLevel": "WARN",
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 1,
-        "autoTerminatedRelationships": ["success", "failure"],
+        "autoTerminatedRelationships": [
+          "success",
+          "failure"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "c51e39e9-74b0-3e1e-9096-b4635d87e033"
+      },
+      {
+        "identifier": "7167cdbb-ca65-3c9c-98a3-ccf7310f68bf",
+        "instanceIdentifier": "582b7ed9-01a2-1000-c6f8-7f31ab3d185f",
+        "name": "Kompresija gzip",
+        "comments": "gzip posle spajanja, 4-5x manji fajlovi u minio",
+        "position": {
+          "x": -952.0,
+          "y": 224.0
+        },
+        "type": "org.apache.nifi.processors.standard.CompressContent",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.7.2"
+        },
+        "properties": {
+          "Compression Format": "gzip",
+          "Mode": "compress",
+          "Compression Level": "6",
+          "Update Filename": "false"
+        },
+        "propertyDescriptors": {
+          "Compression Format": {
+            "name": "Compression Format",
+            "displayName": "Compression Format",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Mode": {
+            "name": "Mode",
+            "displayName": "Mode",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Compression Level": {
+            "name": "Compression Level",
+            "displayName": "Compression Level",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Update Filename": {
+            "name": "Update Filename",
+            "displayName": "Update Filename",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [
+          "failure"
+        ],
         "scheduledState": "ENABLED",
         "retryCount": 10,
         "retriedRelationships": [],
@@ -545,7 +634,10 @@
         "instanceIdentifier": "3d8348b6-01a2-1000-0fe7-6061f9fb08bc",
         "name": "Izvuci atribute",
         "comments": "",
-        "position": { "x": -232.0, "y": 40.0 },
+        "position": {
+          "x": 8.0,
+          "y": -80.0
+        },
         "type": "org.apache.nifi.processors.standard.EvaluateJsonPath",
         "bundle": {
           "group": "org.apache.nifi",
@@ -558,6 +650,7 @@
           "Return Type": "auto-detect",
           "Null Value Representation": "empty string",
           "collection": "$.payload.collection",
+          "time": "$.payload.time",
           "seq": "$.payload.seq",
           "did": "$.payload.did",
           "Path Not Found Behavior": "ignore"
@@ -598,6 +691,13 @@
             "sensitive": false,
             "dynamic": true
           },
+          "time": {
+            "name": "time",
+            "displayName": "time",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
           "seq": {
             "name": "seq",
             "displayName": "seq",
@@ -629,7 +729,103 @@
         "bulletinLevel": "WARN",
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 1,
-        "autoTerminatedRelationships": ["failure", "unmatched"],
+        "autoTerminatedRelationships": [
+          "failure",
+          "unmatched"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "c51e39e9-74b0-3e1e-9096-b4635d87e033"
+      },
+      {
+        "identifier": "174393e3-9b15-3d09-9cb8-913494b6872e",
+        "instanceIdentifier": "5b698b0c-01a2-1000-c302-805c2f8bf0e0",
+        "name": "Sat dogadjaja",
+        "comments": "datum i sat iz vremena dogadjaja (time), ne iz vremena upisa",
+        "position": {
+          "x": -560.0,
+          "y": -80.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2.7.2"
+        },
+        "properties": {
+          "Delete Attributes Expression": null,
+          "Store State": "Do not store state",
+          "event_date": "${time:substring(0,10)}",
+          "Cache Value Lookup Cache Size": "100",
+          "Stateful Variables Initial Value": null,
+          "bin_key": "${collection}/${time:substring(0,13)}",
+          "event_hour": "${time:substring(11,13)}"
+        },
+        "propertyDescriptors": {
+          "Delete Attributes Expression": {
+            "name": "Delete Attributes Expression",
+            "displayName": "Delete Attributes Expression",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Store State": {
+            "name": "Store State",
+            "displayName": "Store State",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "event_date": {
+            "name": "event_date",
+            "displayName": "event_date",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Cache Value Lookup Cache Size": {
+            "name": "Cache Value Lookup Cache Size",
+            "displayName": "Cache Value Lookup Cache Size",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Stateful Variables Initial Value": {
+            "name": "Stateful Variables Initial Value",
+            "displayName": "Stateful Variables Initial Value",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "bin_key": {
+            "name": "bin_key",
+            "displayName": "bin_key",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "event_hour": {
+            "name": "event_hour",
+            "displayName": "event_hour",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 10,
         "retriedRelationships": [],
@@ -643,7 +839,10 @@
         "instanceIdentifier": "3ddbe74b-01a2-1000-c574-6123381c581c",
         "name": "Putanja fajla",
         "comments": "",
-        "position": { "x": -920.0, "y": 312.0 },
+        "position": {
+          "x": -952.0,
+          "y": 568.0
+        },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
           "group": "org.apache.nifi",
@@ -652,7 +851,7 @@
         },
         "properties": {
           "Delete Attributes Expression": null,
-          "filename": "raw/${collection}/date=${now():format('yyyy-MM-dd', 'UTC')}/hour=${now():format('HH', 'UTC')}/${uuid}.json",
+          "filename": "raw/${collection}/date=${event_date:isEmpty():ifElse(${now():format('yyyy-MM-dd', 'UTC')}, ${event_date})}/hour=${event_hour:isEmpty():ifElse(${now():format('HH', 'UTC')}, ${event_hour})}/${uuid}.json.gz",
           "Store State": "Do not store state",
           "Cache Value Lookup Cache Size": "100",
           "Stateful Variables Initial Value": null
@@ -717,7 +916,10 @@
         "instanceIdentifier": "3dd66f01-01a2-1000-911a-7ae9c0fa9a4f",
         "name": "Spoji u fajl",
         "comments": "",
-        "position": { "x": -920.0, "y": 56.0 },
+        "position": {
+          "x": -944.0,
+          "y": -80.0
+        },
         "type": "org.apache.nifi.processors.standard.MergeContent",
         "bundle": {
           "group": "org.apache.nifi",
@@ -733,7 +935,7 @@
           "FlowFile Insertion Strategy": "Last in Bin",
           "Compression Level": "1",
           "Maximum Number of Entries": "100000",
-          "Maximum Number of Bins": "5",
+          "Maximum Number of Bins": "10",
           "Minimum Group Size": "5 MB",
           "Tar Modified Time": "${file.lastModifiedTime}",
           "Delimiter Strategy": "Text",
@@ -741,7 +943,7 @@
           "Merge Format": "Binary Concatenation",
           "Max Bin Age": "5 min",
           "Footer": null,
-          "Correlation Attribute Name": "collection",
+          "Correlation Attribute Name": "bin_key",
           "Demarcator": "\n",
           "Bin Termination Check": null,
           "Minimum Number of Entries": "1"
@@ -839,7 +1041,10 @@
             "dynamic": false,
             "resourceDefinition": {
               "cardinality": "SINGLE",
-              "resourceTypes": ["TEXT", "FILE"]
+              "resourceTypes": [
+                "TEXT",
+                "FILE"
+              ]
             }
           },
           "Merge Format": {
@@ -864,7 +1069,10 @@
             "dynamic": false,
             "resourceDefinition": {
               "cardinality": "SINGLE",
-              "resourceTypes": ["TEXT", "FILE"]
+              "resourceTypes": [
+                "TEXT",
+                "FILE"
+              ]
             }
           },
           "Correlation Attribute Name": {
@@ -882,7 +1090,10 @@
             "dynamic": false,
             "resourceDefinition": {
               "cardinality": "SINGLE",
-              "resourceTypes": ["TEXT", "FILE"]
+              "resourceTypes": [
+                "TEXT",
+                "FILE"
+              ]
             }
           },
           "Bin Termination Check": {
@@ -909,7 +1120,10 @@
         "bulletinLevel": "WARN",
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 1,
-        "autoTerminatedRelationships": ["original", "failure"],
+        "autoTerminatedRelationships": [
+          "original",
+          "failure"
+        ],
         "scheduledState": "ENABLED",
         "retryCount": 10,
         "retriedRelationships": [],
@@ -923,18 +1137,43 @@
     "outputPorts": [],
     "connections": [
       {
-        "identifier": "75a084b3-fed3-321f-bcfe-508793500b8f",
-        "instanceIdentifier": "3de8db3d-01a2-1000-04ef-fdcac2a9e35a",
-        "name": "",
+        "identifier": "2c817418-eb77-3af8-964c-ef5f21b2f849",
+        "instanceIdentifier": "582bd168-01a2-1000-ffd0-957c0874abd3",
         "source": {
-          "id": "c99a3681-a06f-300b-b710-634223849aee",
+          "id": "7167cdbb-ca65-3c9c-98a3-ccf7310f68bf",
           "type": "PROCESSOR",
           "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
-          "name": "Izvuci atribute",
-          "comments": "",
-          "instanceIdentifier": "3d8348b6-01a2-1000-0fe7-6061f9fb08bc"
+          "name": "Kompresija gzip",
+          "comments": "gzip posle spajanja, 4-5x manji fajlovi u minio",
+          "instanceIdentifier": "582b7ed9-01a2-1000-c6f8-7f31ab3d185f"
         },
         "destination": {
+          "id": "555b65cc-05f6-34c0-be2f-1a6f95eb3ad7",
+          "type": "PROCESSOR",
+          "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
+          "name": "Putanja fajla",
+          "comments": "",
+          "instanceIdentifier": "3ddbe74b-01a2-1000-c574-6123381c581c"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "c51e39e9-74b0-3e1e-9096-b4635d87e033"
+      },
+      {
+        "identifier": "c4e2312d-6018-3996-8819-32e121dad677",
+        "instanceIdentifier": "582bd13c-01a2-1000-3e58-7d14f54a373e",
+        "source": {
           "id": "fc543463-2657-3fd8-871a-2a7b6c02f9ca",
           "type": "PROCESSOR",
           "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
@@ -942,16 +1181,25 @@
           "comments": "",
           "instanceIdentifier": "3dd66f01-01a2-1000-911a-7ae9c0fa9a4f"
         },
-        "labelIndex": 0,
-        "zIndex": 4,
-        "selectedRelationships": ["matched"],
-        "backPressureObjectThreshold": 50000,
+        "destination": {
+          "id": "7167cdbb-ca65-3c9c-98a3-ccf7310f68bf",
+          "type": "PROCESSOR",
+          "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
+          "name": "Kompresija gzip",
+          "comments": "gzip posle spajanja, 4-5x manji fajlovi u minio",
+          "instanceIdentifier": "582b7ed9-01a2-1000-c6f8-7f31ab3d185f"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "merged"
+        ],
+        "backPressureObjectThreshold": 10000,
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
         "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "partitioningAttribute": "",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "c51e39e9-74b0-3e1e-9096-b4635d87e033"
@@ -978,7 +1226,9 @@
         },
         "labelIndex": 0,
         "zIndex": 1,
-        "selectedRelationships": ["text message"],
+        "selectedRelationships": [
+          "text message"
+        ],
         "backPressureObjectThreshold": 10000,
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
@@ -991,10 +1241,17 @@
         "groupIdentifier": "c51e39e9-74b0-3e1e-9096-b4635d87e033"
       },
       {
-        "identifier": "37bc5cf2-d910-3a98-8f58-7bf82b58d172",
-        "instanceIdentifier": "3ddcb7b2-01a2-1000-e7da-ec18d9c6e024",
-        "name": "",
+        "identifier": "bc359120-a587-38ac-b56e-a10102b60ea9",
+        "instanceIdentifier": "5b698d05-01a2-1000-ad96-2dfec56893df",
         "source": {
+          "id": "174393e3-9b15-3d09-9cb8-913494b6872e",
+          "type": "PROCESSOR",
+          "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
+          "name": "Sat dogadjaja",
+          "comments": "datum i sat iz vremena dogadjaja (time), ne iz vremena upisa",
+          "instanceIdentifier": "5b698b0c-01a2-1000-c302-805c2f8bf0e0"
+        },
+        "destination": {
           "id": "fc543463-2657-3fd8-871a-2a7b6c02f9ca",
           "type": "PROCESSOR",
           "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
@@ -1002,24 +1259,17 @@
           "comments": "",
           "instanceIdentifier": "3dd66f01-01a2-1000-911a-7ae9c0fa9a4f"
         },
-        "destination": {
-          "id": "555b65cc-05f6-34c0-be2f-1a6f95eb3ad7",
-          "type": "PROCESSOR",
-          "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
-          "name": "Putanja fajla",
-          "comments": "",
-          "instanceIdentifier": "3ddbe74b-01a2-1000-c574-6123381c581c"
-        },
-        "labelIndex": 0,
-        "zIndex": 3,
-        "selectedRelationships": ["merged"],
-        "backPressureObjectThreshold": 10000,
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 50000,
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
         "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "partitioningAttribute": "",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "c51e39e9-74b0-3e1e-9096-b4635d87e033"
@@ -1046,7 +1296,9 @@
         },
         "labelIndex": 0,
         "zIndex": 5,
-        "selectedRelationships": ["success"],
+        "selectedRelationships": [
+          "success"
+        ],
         "backPressureObjectThreshold": 10000,
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
@@ -1080,7 +1332,9 @@
         },
         "labelIndex": 0,
         "zIndex": 2,
-        "selectedRelationships": ["matched"],
+        "selectedRelationships": [
+          "matched"
+        ],
         "backPressureObjectThreshold": 10000,
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
@@ -1088,6 +1342,40 @@
         "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "partitioningAttribute": "",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "c51e39e9-74b0-3e1e-9096-b4635d87e033"
+      },
+      {
+        "identifier": "2d2fa1b8-cd94-32c4-883b-3b18efdb40a4",
+        "instanceIdentifier": "5b698cde-01a2-1000-c2ab-8b45eb457422",
+        "source": {
+          "id": "c99a3681-a06f-300b-b710-634223849aee",
+          "type": "PROCESSOR",
+          "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
+          "name": "Izvuci atribute",
+          "comments": "",
+          "instanceIdentifier": "3d8348b6-01a2-1000-0fe7-6061f9fb08bc"
+        },
+        "destination": {
+          "id": "174393e3-9b15-3d09-9cb8-913494b6872e",
+          "type": "PROCESSOR",
+          "groupId": "c51e39e9-74b0-3e1e-9096-b4635d87e033",
+          "name": "Sat dogadjaja",
+          "comments": "datum i sat iz vremena dogadjaja (time), ne iz vremena upisa",
+          "instanceIdentifier": "5b698b0c-01a2-1000-c302-805c2f8bf0e0"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "matched"
+        ],
+        "backPressureObjectThreshold": 50000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "c51e39e9-74b0-3e1e-9096-b4635d87e033"
@@ -1208,7 +1496,9 @@
             "dynamic": false,
             "resourceDefinition": {
               "cardinality": "SINGLE",
-              "resourceTypes": ["FILE"]
+              "resourceTypes": [
+                "FILE"
+              ]
             }
           },
           "Use Anonymous Credentials": {
@@ -1452,7 +1742,9 @@
             "dynamic": false,
             "resourceDefinition": {
               "cardinality": "SINGLE",
-              "resourceTypes": ["FILE"]
+              "resourceTypes": [
+                "FILE"
+              ]
             }
           },
           "Keystore Password": {
@@ -1484,7 +1776,9 @@
             "dynamic": false,
             "resourceDefinition": {
               "cardinality": "SINGLE",
-              "resourceTypes": ["FILE"]
+              "resourceTypes": [
+                "FILE"
+              ]
             }
           }
         },
