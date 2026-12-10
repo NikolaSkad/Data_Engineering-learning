@@ -181,6 +181,25 @@ services:
       - ./faza3_4:/opt/app:ro
     networks: [bluesky]
 
+
+  metabase:
+    image: metabase/metabase:v0.65.9.3
+    restart: unless-stopped
+    environment:
+      # podesavanja metabase-a (pitanja, dashboard-i) u nasem postgres-u, posebna baza metabase
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: postgres
+      MB_DB_PORT: 5432
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: ${POSTGRES_USER}
+      MB_DB_PASS: ${POSTGRES_PASSWORD}
+      # java ne sme da uzme vise od 1 GB, ram je tesan u :15
+      JAVA_OPTS: -Xmx1g
+    ports:
+      - 3000:3000
+    depends_on: [postgres]
+    networks: [bluesky]
+
 volumes:
   minio_data:
   kafka_data:

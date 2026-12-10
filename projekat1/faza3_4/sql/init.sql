@@ -111,3 +111,22 @@ SELECT
     round(100.0 * (stream_events - batch_events) / batch_events, 1) AS diff_pct
 FROM s
 INNER JOIN b USING (event_hour, collection, operation);
+
+
+-- METABASE
+
+-- korisnik za metabase, sme samo da cita history i live
+-- lozinka se postavlja posebno iz .env, nije ovde
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metabase_ro') THEN
+        CREATE ROLE metabase_ro LOGIN;
+    END IF;
+END
+$$;
+
+GRANT CONNECT ON DATABASE bluesky TO metabase_ro;
+GRANT USAGE ON SCHEMA history, live TO metabase_ro;
+GRANT SELECT ON ALL TABLES IN SCHEMA history, live TO metabase_ro;
+-- i tabele koje se naprave kasnije
+ALTER DEFAULT PRIVILEGES IN SCHEMA history, live GRANT SELECT ON TABLES TO metabase_ro;
