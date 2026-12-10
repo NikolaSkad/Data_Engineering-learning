@@ -78,3 +78,36 @@ CREATE TABLE IF NOT EXISTS live.lang_minute (
     posts bigint NOT NULL,
     PRIMARY KEY (event_minute, lang)
 );
+
+-- stream vs batch za isti sat, razlika i procenat
+-- join zadrzi samo sate koje imaju obe strane
+CREATE OR REPLACE VIEW live.stream_vs_batch AS
+WITH s AS (
+    SELECT
+        date_trunc('hour', event_minute) AS event_hour,
+        collection,
+        operation,
+        sum(events) AS stream_events
+    FROM live.activity_minute
+    GROUP BY 1, 2, 3
+),
+
+b AS (
+    SELECT
+        (event_date + make_interval(hours => event_hour)) AT TIME ZONE 'UTC' AS event_hour,
+        collection,
+        operation,
+        events AS batch_events
+    FROM history.activity_hourly
+)
+
+SELECT
+    event_hour,
+    collection,
+    operation,
+    stream_events,
+    batch_events,
+    stream_events - batch_events AS diff,
+    round(100.0 * (stream_events - batch_events) / batch_events, 1) AS diff_pct
+FROM s
+INNER JOIN b USING (event_hour, collection, operation);

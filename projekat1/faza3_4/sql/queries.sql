@@ -80,3 +80,32 @@ SELECT window_start, count(*) AS hashtag_count, sum(posts) AS posts
 FROM live.hashtag_trending
 GROUP BY 1
 ORDER BY 1;
+
+
+-- stream, aktivnost po satu iz minuta
+SELECT
+    date_trunc('hour', event_minute) AS event_hour,
+    collection,
+    operation,
+    sum(events) AS stream_events
+FROM live.activity_minute
+WHERE event_minute >= '2026-12-10 20:00+00' AND event_minute < '2026-12-10 21:00+00'
+GROUP BY 1, 2, 3
+ORDER BY 2, 3;
+
+
+-- batch, aktivnost za isti sat iz history
+SELECT
+    (event_date + make_interval(hours => event_hour)) AT TIME ZONE 'UTC' AS event_hour,
+    collection,
+    operation,
+    events AS batch_events
+FROM history.activity_hourly
+WHERE event_date = '2026-12-10' AND event_hour = 20
+ORDER BY 2, 3;
+
+
+-- stream vs batch po satu
+SELECT *
+FROM live.stream_vs_batch
+ORDER BY event_hour DESC, collection, operation;
