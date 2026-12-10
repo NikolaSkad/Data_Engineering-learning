@@ -1,7 +1,7 @@
 import argparse
 from datetime import datetime, timedelta
 
-from common import DELTA_S3, RAW_S3, create_spark_session
+from common import DELTA_S3, RAW_S3, add_hashtags, create_spark_session
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from schema import SCHEMA, Kind
@@ -50,15 +50,6 @@ def add_event_time(df: DataFrame) -> DataFrame:
 
 def filter_event_hour(df: DataFrame, date: str, hour: int) -> DataFrame:
     return df.filter((F.col("event_date") == date) & (F.col("event_hour") == hour))
-
-
-def add_hashtags(df: DataFrame) -> DataFrame:
-    features = F.flatten(F.transform("facets", lambda f: f["features"]))
-    tags = F.transform(
-        F.filter(features, lambda x: x["$type"] == "app.bsky.richtext.facet#tag"),
-        lambda x: F.lower(x["tag"]),
-    )
-    return df.withColumn("hashtags", F.array_distinct(tags)).drop("facets")
 
 
 def clean_hour(spark: SparkSession, kind: Kind, date: str, hour: int):

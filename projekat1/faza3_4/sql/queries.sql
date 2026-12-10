@@ -49,3 +49,34 @@ LIMIT 30;
 SELECT lang, posts FROM history.lang_daily
 WHERE event_date = '2026-12-08'
 ORDER BY posts DESC LIMIT 15;
+
+
+-- live, aktivnost po minutu za poslednjih 10 min
+SELECT event_minute, count(*) AS row_count, sum(events) AS events
+FROM live.activity_minute
+WHERE event_minute > now() - interval '10 minutes'
+GROUP BY 1
+ORDER BY 1;
+
+
+-- live, jezici u poslednjem minutu
+SELECT *
+FROM live.lang_minute
+WHERE event_minute = (SELECT max(event_minute) FROM live.lang_minute)
+ORDER BY posts DESC
+LIMIT 10;
+
+
+-- live, top hashtagovi u poslednjem punom prozoru od 5 min
+SELECT *
+FROM live.hashtag_trending
+WHERE window_start = (SELECT max(window_start) - interval '4 minutes' FROM live.hashtag_trending)
+ORDER BY authors DESC
+LIMIT 10;
+
+
+-- live, koliko hashtagova i postova ima svaki prozor
+SELECT window_start, count(*) AS hashtag_count, sum(posts) AS posts
+FROM live.hashtag_trending
+GROUP BY 1
+ORDER BY 1;
