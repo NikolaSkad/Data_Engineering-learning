@@ -34,6 +34,27 @@ def pg_connect() -> psycopg.Connection:
     )
 
 
+def add_is_old(df: DataFrame) -> DataFrame:
+    # rkey je TID: base32 (234567a-z), prvih 11 znakova = mikrosekunde kad je zapis napravljen
+    # bez python udf-a, on je bio prespor
+    tid_us = F.expr(
+        "aggregate(sequence(1, 11), 0L,"
+        " (acc, i) -> acc * 32 + instr('234567abcdefghijklmnopqrstuvwxyz', substr(rkey, i, 1)) - 1)"
+    )
+    tid_time = F.when(F.length("rkey") == 13, F.timestamp_micros(tid_us))
+    # stari zapis = napravljen vise od 1 dan pre nego sto je stigao (seljenje naloga, uvoz, bridgy)
+    age = F.unix_timestamp("event_time") - F.unix_timestamp(tid_time)
+    # samo create: update starog posta (izmena) je prava aktivnost
+    is_old = (F.col("operation") == "create") & (age > 86400)
+    # rkey koji nije TID -> ne znamo, racuna se kao nov
+    return df.withColumn("is_old", F.coalesce(is_old, F.lit(False)))
+
+
+def only_new(df: DataFrame) -> DataFrame:
+    # bez starih zapisa, NULL (redovi upisani pre is_old kolone) se racuna kao nov
+    return df.filter(~F.coalesce(F.col("is_old"), F.lit(False)))
+
+
 def add_hashtags(df: DataFrame) -> DataFrame:
     features = F.flatten(F.transform("facets", lambda f: f["features"]))
     tags = F.transform(

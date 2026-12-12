@@ -1,6 +1,13 @@
 import argparse
 
-from common import DELTA_S3, PG_PROPS, PG_URL, create_spark_session, pg_connect
+from common import (
+    DELTA_S3,
+    PG_PROPS,
+    PG_URL,
+    create_spark_session,
+    only_new,
+    pg_connect,
+)
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
@@ -72,7 +79,9 @@ def dq_batch_hourly(quality: DataFrame, deletes: DataFrame) -> DataFrame:
         .agg(F.count("*").alias("deleted"))
     )
     return quality.join(deleted, ["event_date", "event_hour", "kind"], "left").fillna(
-        0, subset=["deleted"]
+        # old je NULL za sate obradjene pre is_old kolone
+        0,
+        subset=["deleted", "old"],
     )
 
 
@@ -125,9 +134,10 @@ def main():
     spark = create_spark_session("aggregate")
 
     # citanje postova iz delta tabele / ocisceni podatci
-    posts = read_delta(spark, "posts", date)
-    likes = read_delta(spark, "likes", date)
-    reposts = read_delta(spark, "reposts", date)
+    # bez starih zapisa (is_old), to nije aktivnost tog sata
+    posts = only_new(read_delta(spark, "posts", date))
+    likes = only_new(read_delta(spark, "likes", date))
+    reposts = only_new(read_delta(spark, "reposts", date))
     deletes = read_delta(spark, "deletes", date)
     quality = read_delta(spark, "quality", date)
 

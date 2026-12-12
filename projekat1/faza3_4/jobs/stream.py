@@ -1,4 +1,4 @@
-from common import add_hashtags, pg_connect
+from common import add_hashtags, add_is_old, pg_connect
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from schema import SCHEMA
@@ -85,12 +85,16 @@ parsed = df.select(
 # izvlacenje kolona iz data
 events = parsed.select(
     F.col("data.payload.did").alias("did"),
+    F.col("data.payload.rkey").alias("rkey"),
     F.col("data.payload.collection").alias("collection"),
     F.col("data.payload.operation").alias("operation"),
     F.to_timestamp(F.col("data.payload.time")).alias("event_time"),
     F.col("data.payload.record.facets").alias("facets"),
     F.col("data.payload.record.langs").alias("langs"),
 )
+
+# bez starih zapisa (seljenje naloga, uvoz), isto kao batch
+events = add_is_old(events).filter(~F.col("is_old"))
 
 posts = events.filter(
     (F.col("collection") == "app.bsky.feed.post") & (F.col("operation") == "create")

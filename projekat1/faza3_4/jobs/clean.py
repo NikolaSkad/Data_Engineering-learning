@@ -1,7 +1,7 @@
 import argparse
 from datetime import datetime, timedelta
 
-from common import DELTA_S3, RAW_S3, add_hashtags, create_spark_session
+from common import DELTA_S3, RAW_S3, add_hashtags, add_is_old, create_spark_session
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from schema import SCHEMA, Kind
@@ -59,6 +59,7 @@ def clean_hour(spark: SparkSession, kind: Kind, date: str, hour: int):
     df = flatten(kind, df)
     df = add_event_time(df)
     df = filter_event_hour(df, date, hour)
+    df = add_is_old(df)
     # cache da svaki count() ne cita json iz minio ponovo
     raw = df.cache()
     read = raw.count()
@@ -86,6 +87,8 @@ def clean_hour(spark: SparkSession, kind: Kind, date: str, hour: int):
         "incomplete": read - complete,
         "duplicates": complete - unique,
         "clean": unique,
+        # stari zapisi (seljenje naloga, uvoz), ostaju u tabeli ali se ne broje u agregacijama
+        "old": df.filter("is_old").count(),
     }
     return df, stats
 
@@ -96,6 +99,8 @@ def write_delta(df: DataFrame, table: str, date: str, hour: int):
         .partitionBy("event_date")
         .mode("overwrite")
         .option("replaceWhere", f"event_date = '{date}' AND event_hour = {hour}")
+        # nova kolona (is_old) se doda u tabelu, stari redovi dobiju NULL dok se ne uradi backfill
+        .option("mergeSchema", "true")
         .save(f"{DELTA_S3}/{table}")
     )
 

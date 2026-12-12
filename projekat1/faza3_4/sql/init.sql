@@ -46,8 +46,11 @@ CREATE TABLE IF NOT EXISTS history.dq_batch_hourly (
     clean bigint NOT NULL,
     written bigint NOT NULL,
     deleted bigint NOT NULL,
+    old bigint NOT NULL DEFAULT 0, -- stari zapisi (is_old), ne broje se u agregacijama
     PRIMARY KEY (event_date, event_hour, kind)
 );
+-- za bazu napravljenu pre kolone old
+ALTER TABLE history.dq_batch_hourly ADD COLUMN IF NOT EXISTS old bigint NOT NULL DEFAULT 0;
 
 -- faza 4, brojke iz streaming-a
 CREATE SCHEMA IF NOT EXISTS live;
