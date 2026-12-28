@@ -53,4 +53,7 @@ _SUCCESS
 zoomcamp/06_batch/data/
 projekat2/data/
 
+# lokalne beleske, samo kod mene
+projekat2/local/
+
 zoomcamp/06_batch/provezbavanje/*.md
