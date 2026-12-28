@@ -1,0 +1,39 @@
+csv_name,code,name
+United Kingdom,1001,United Kingdom
+France,1002,France
+Germany,1101,Germany
+Norway,1102,Norway
+EIRE,1103,Ireland
+Switzerland,1104,Switzerland
+Poland,1105,Poland
+Italy,1106,Italy
+Belgium,1107,Belgium
+Lithuania,1108,Lithuania
+Iceland,1109,Iceland
+Channel Islands,1110,Channel Islands
+Sweden,1111,Sweden
+Austria,1112,Austria
+Finland,1113,Finland
+Greece,1114,Greece
+Czech Republic,1115,Czech Republic
+Malta,1116,Malta
+Spain,1201,Spain
+Portugal,1202,Portugal
+Cyprus,1301,Cyprus
+Netherlands,1501,Netherlands
+Denmark,1502,Denmark
+RSA,2201,South Africa
+Japan,3301,Japan
+Israel,3302,Israel
+Bahrain,3303,Bahrain
+Hong Kong,3304,Hong Kong
+Singapore,3305,Singapore
+Lebanon,3306,Lebanon
+United Arab Emirates,3307,United Arab Emirates
+Saudi Arabia,3308,Saudi Arabia
+Australia,4401,Australia
+USA,5001,United States
+Canada,5501,Canada
+Brazil,6601,Brazil
+Unspecified,9901,
+European Community,9902,
