@@ -44,8 +44,9 @@ def lang_daily(posts: DataFrame) -> DataFrame:
         F.transform("langs", lambda x: F.lower(F.split(x, "-")[0]))
     )
     return (
+        # explode_outer pravi red za svaki jezik, post bez jezika ostane sa NULL
         posts.select("event_date", F.explode_outer(langs).alias("lang"))
-        # post bez jezika (NULL ili []) -> unknown
+        # coalesce NULL pretvori u unknown
         .withColumn("lang", F.coalesce("lang", F.lit("unknown")))
         .groupBy("event_date", "lang")
         .count()
@@ -65,23 +66,6 @@ def hashtag_daily(posts: DataFrame) -> DataFrame:
             # razliciti nalozi, bot sa 1000 postova se broji jednom
             F.countDistinct("did").alias("authors"),
         )
-    )
-
-
-def dq_batch_hourly(quality: DataFrame, deletes: DataFrame) -> DataFrame:
-    # deleted se broji iz deletes, a ne clean - written
-    # (like/repost zna da ima update, koji nije ni upisan ni obrisan)
-    deleted = (
-        deletes.withColumn("kind", F.substring_index("collection", ".", -1))
-        # u quality je event_hour long
-        .withColumn("event_hour", F.col("event_hour").cast("long"))
-        .groupBy("event_date", "event_hour", "kind")
-        .agg(F.count("*").alias("deleted"))
-    )
-    return quality.join(deleted, ["event_date", "event_hour", "kind"], "left").fillna(
-        # old je NULL za sate obradjene pre is_old kolone
-        0,
-        subset=["deleted", "old"],
     )
 
 
@@ -105,6 +89,22 @@ def top_accounts_daily(
         # samo n najaktivnijih naloga u danu
         .orderBy(F.desc("events"))
         .limit(n)
+    )
+
+
+def dq_batch_hourly(quality: DataFrame, deletes: DataFrame) -> DataFrame:
+    # (like/repost zna da ima update, koji nije ni upisan ni obrisan)
+    deleted = (
+        deletes.withColumn("kind", F.substring_index("collection", ".", -1))
+        # u quality je event_hour long
+        .withColumn("event_hour", F.col("event_hour").cast("long"))
+        .groupBy("event_date", "event_hour", "kind")
+        .agg(F.count("*").alias("deleted"))
+    )
+    return quality.join(deleted, ["event_date", "event_hour", "kind"], "left").fillna(
+        # old je NULL za sate obradjene pre is_old kolone
+        0,
+        subset=["deleted", "old"],
     )
 
 
@@ -144,8 +144,8 @@ def main():
     activity_h = activity_hourly(posts, likes, reposts, deletes)
     langs_by_day = lang_daily(posts)
     hashtags_by_day = hashtag_daily(posts)
-    dq = dq_batch_hourly(quality, deletes)
     top_accounts = top_accounts_daily(posts, likes, reposts, deletes)
+    dq = dq_batch_hourly(quality, deletes)
 
     write_pg(activity_h, "activity_hourly", date)
     write_pg(langs_by_day, "lang_daily", date)

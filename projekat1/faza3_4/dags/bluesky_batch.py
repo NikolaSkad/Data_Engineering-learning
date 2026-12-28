@@ -49,7 +49,9 @@ dag = DAG(
     schedule=CronTriggerTimetable(
         "15 * * * *", timezone="UTC", interval=timedelta(hours=1)
     ),
-    start_date=pendulum.datetime(2026, 12, 9, tz="UTC"),  # od danas - UTC
+    start_date=pendulum.datetime(
+        2026, 12, 9, tz="UTC"
+    ),  # od kad dag vazi, bez catchup ne pokrece stare sate
     catchup=False,  # ne pokrece propustene sate
     max_active_runs=1,  # ne pokrece novo dok pokrenut DAG ne zavrsi
 )

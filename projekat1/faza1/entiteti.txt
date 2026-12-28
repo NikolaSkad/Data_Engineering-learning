@@ -78,11 +78,14 @@ likeCount, repostCount, replyCount, quoteCount
 
 NAPOMENE
 --------
-- isti post se prepoznaje po did + rkey
+- isti zapis se prepoznaje po did + collection + rkey, rkey je jedinstven samo unutar kolekcije
 - link na post: at://did/collection/rkey
 - langs nekad fali ili je pogresan, salje ga aplikacija korisnika (cesto jezik telefona)
 - createdAt je vreme sa uredjaja korisnika, moze kasniti ili biti u buducnosti
 - time je vreme kad je Jetstream primio dogadjaj, isti sat za sve, zato koristim time
+- create ne znaci uvek nov zapis, kad se nalog seli ili uvozi arhivu stari zapisi stignu ponovo kao create
+- rkey je TID, iz njega se vidi kad je zapis stvarno napravljen
+- isti zapis zna da stigne vise puta sa drugim seq
 
 
 IZVORI

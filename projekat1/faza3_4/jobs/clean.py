@@ -13,6 +13,8 @@ EVENT_FIELDS = ["event_time", "event_date", "event_hour"]
 
 def read_raw(spark: SparkSession, kind: Kind, date: str, hour: int) -> DataFrame:
     start = datetime.strptime(date, "%Y-%m-%d") + timedelta(hours=hour)
+    # citam i folder sledeceg sata jer neki kasni dogadjaji zavrse tamo, visak izbaci filter_event_hour
+    # preko timedelta da za 23h dobijem sledeci dan i hour=0, a ne hour=24
     end = start + timedelta(hours=1)
     next_date = end.strftime("%Y-%m-%d")
     next_hour = end.hour
@@ -27,6 +29,9 @@ def read_raw(spark: SparkSession, kind: Kind, date: str, hour: int) -> DataFrame
     )
 
 
+# izvlaci polja iz jsona u tabelu
+# bira kolone po kind
+# pretvara vreme iz stringa u timestamp event_time
 def flatten(kind: Kind, df: DataFrame) -> DataFrame:
     post_fields = ["text", "langs", "facets"]
 
@@ -35,7 +40,6 @@ def flatten(kind: Kind, df: DataFrame) -> DataFrame:
 
     if kind == "post":
         cols += [F.col(f"payload.record.{f}") for f in post_fields]
-        cols.append(F.col("payload.record.reply.parent.uri").alias("reply_parent"))
     else:  # like i repost
         cols.append(F.col("payload.record.subject.uri").alias("subject_uri"))
 
@@ -66,6 +70,7 @@ def clean_hour(spark: SparkSession, kind: Kind, date: str, hour: int):
 
     # nepotpuni redovi
     df = raw.dropna(subset=["did", "rkey", "event_time"])
+    # create mora da ima sadrzaj (text ili subject_uri), delete ga nikad nema pa ostaje
     df = df.filter((F.col("operation") != "create") | F.col(content).isNotNull())
     complete = df.count()
 
@@ -99,8 +104,6 @@ def write_delta(df: DataFrame, table: str, date: str, hour: int):
         .partitionBy("event_date")
         .mode("overwrite")
         .option("replaceWhere", f"event_date = '{date}' AND event_hour = {hour}")
-        # nova kolona (is_old) se doda u tabelu, stari redovi dobiju NULL dok se ne uradi backfill
-        .option("mergeSchema", "true")
         .save(f"{DELTA_S3}/{table}")
     )
 

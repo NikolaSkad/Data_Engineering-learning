@@ -2,6 +2,7 @@ services:
   # data lake (skladistenje sirovih podataka)
   minio:
     image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
     ports:
       - 9000:9000 # S3 API
       - 9001:9001 # konzola
@@ -16,6 +17,7 @@ services:
   # Streaming data
   kafka:
     image: apache/kafka:4.2.0
+    restart: unless-stopped
     ports:
       - 9092:9092
     environment:
@@ -23,7 +25,7 @@ services:
       KAFKA_PROCESS_ROLES: broker,controller
       # 29092 je za kontejnere u mrezi (kafka-ui, nifi, spark)
       # 9092 je za Mac (Python, alati)
-      # 9093 je za Kraft kontroler (bez Zookepera)
+      # 9093 je za KRaft kontroler (bez Zookepera)
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -61,6 +63,9 @@ services:
     image: apache/nifi:2.7.2
     # posle pada (npr. bez memorije) se sam podigne
     restart: unless-stopped
+    # kad nestane memorije linux ubija prvo druge kontejnere a ne nifi
+    # nifi jedini gubi podatke kad padne jer jetstream ne ceka
+    oom_score_adj: -500
     ports:
       - 8443:8443
     environment:
@@ -81,6 +86,7 @@ services:
   spark-master:
     build: ./faza3_4/spark
     image: bluesky-spark:latest
+    restart: unless-stopped
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master
     ports:
       - 7077:7077
@@ -90,6 +96,7 @@ services:
   spark-worker:
     build: ./faza3_4/spark
     image: bluesky-spark:latest
+    restart: unless-stopped
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
     environment:
       SPARK_WORKER_CORES: 2 # 2 taska paralelno po workeru
@@ -189,6 +196,7 @@ services:
 
   metabase:
     image: metabase/metabase:v0.65.9.3
+    profiles: [analytics]
     restart: unless-stopped
     environment:
       # podesavanja metabase-a (pitanja, dashboard-i) u nasem postgres-u, posebna baza metabase

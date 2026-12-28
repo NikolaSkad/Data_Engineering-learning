@@ -18,9 +18,6 @@ subject = StructType(
     ]
 )
 
-# za odgovore
-reply_ref = StructType([StructField("uri", StringType())])
-
 # hashtagovi (facet#tag)
 feature = StructType(
     [
@@ -36,15 +33,6 @@ record = StructType(
         StructField("text", StringType()),
         StructField("langs", ArrayType(StringType())),
         StructField("facets", ArrayType(facet)),
-        StructField(
-            "reply",
-            StructType(
-                [
-                    StructField("root", reply_ref),
-                    StructField("parent", reply_ref),
-                ]
-            ),
-        ),
         StructField("subject", subject),
     ]
 )

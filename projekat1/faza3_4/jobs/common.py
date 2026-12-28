@@ -51,10 +51,14 @@ def add_is_old(df: DataFrame) -> DataFrame:
 
 
 def only_new(df: DataFrame) -> DataFrame:
-    # bez starih zapisa, NULL (redovi upisani pre is_old kolone) se racuna kao nov
+    # ostavi samo nove zapise, stare (is_old true) izbaci
+    # stari redovi iz delta tabele nemaju is_old pa je null, coalesce ga pretvori u false da ostanu
     return df.filter(~F.coalesce(F.col("is_old"), F.lit(False)))
 
 
+# iz facets izvuce sve features u jednu listu
+# ostavi samo tagove i spusti ih u mala slova
+# bez ponavljanja u koloni hashtags, facets vise ne treba
 def add_hashtags(df: DataFrame) -> DataFrame:
     features = F.flatten(F.transform("facets", lambda f: f["features"]))
     tags = F.transform(
