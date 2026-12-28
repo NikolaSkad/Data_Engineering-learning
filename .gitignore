@@ -1,14 +1,48 @@
+# tajne
+.env
+
+# macos
+.DS_Store
+
+# python
 .venv/
+.venv-*/
 __pycache__/
-.vscode/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+.virtual_documents/
+
+# scala, java (build i metals)
 target/
+*.class
+.metals/
+.bloop/
+.bsp/
+.scala-build/
+metals.sbt
+
+# spark i hive kad se pokrenu lokalno
+metastore_db/
+derby.log
+spark-warehouse/
+
+# node
+node_modules/
+
+# editori
+.vscode/
+.idea/
+*.iml
 .settings/
 .project
 .classpath
 .factorypath
-zoomcamp/06_batch/data/
-.ipynb_checkpoints/
-.virtual_documents/
+
+# logovi
+*.log
 
 # podaci ne idu u git (čuvaju se lokalno ili u skladištu podataka)
 *.csv
@@ -16,6 +50,7 @@ zoomcamp/06_batch/data/
 *.parquet
 *.crc
 _SUCCESS
+zoomcamp/06_batch/data/
+projekat2/data/
 
 zoomcamp/06_batch/provezbavanje/*.md
-projekat2/data/
