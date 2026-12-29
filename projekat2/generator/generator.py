@@ -17,7 +17,7 @@ COUNTRIES_DIR = OUT_DIR / "countries"
 PRODUCTS_DIR = OUT_DIR / "products"
 STATE_PATH = OUT_DIR / "state.txt"
 
-# kolone za log, bez opisa i cene
+# kolone koje idu u log
 cols = [
     "Invoice",
     "StockCode",
@@ -28,21 +28,22 @@ cols = [
 ]
 
 
+# cita iz state.txt koji je sat na redu
 def read_state():
-    # prvo pokretanje
+    # ako nema state.txt, krece od pocetka
     if not STATE_PATH.exists():
         return datetime(2010, 12, 1, 8)
     text = STATE_PATH.read_text().strip()
     return datetime.strptime(text, "%Y-%m-%d %H")
 
 
+# pise u state.txt koji je sat sledeci
 def write_state(next_hour):
-    # pamti sledeci sat
     STATE_PATH.write_text(next_hour.strftime("%Y-%m-%d %H"))
 
 
+# cita countries.csv, da za ime zemlje nadje kod
 def load_countries():
-    # za ime iz csv-a kod i pravo ime zemlje
     countries = {}
     with open(COUNTRIES_PATH, newline="") as f:
         for row in csv.DictReader(f):
@@ -50,20 +51,22 @@ def load_countries():
     return countries
 
 
+# pravi broj od teksta, za isti tekst uvek isti broj
 def text_to_number(text):
-    # isti tekst uvek daje isti broj
     return int(hashlib.md5(text.encode()).hexdigest(), 16)
 
 
+# daje kupcu region od 1 do 6
 def get_region(customer, invoice):
-    # bez kupca region ide po fakturi
+    # ako nema kupca, region ide po fakturi
     region = text_to_number(customer or invoice) % 6 + 1
-    # oko 5% faktura je iz drugog regiona
+    # oko 5% faktura ide u drugi region, npr poklon
     if text_to_number(invoice) % 100 < 5:
         region = region % 6 + 1
     return region
 
 
+# vraca kupovine od start do end
 def read_rows(start, end):
     rows = []
     with open(CSV_PATH, newline="") as f:
@@ -77,6 +80,7 @@ def read_rows(start, end):
     return rows
 
 
+# pise kupovine u log za taj sat
 def write_log(rows, start, countries):
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
     # ime fajla npr 2010-12-01_08.log
@@ -85,7 +89,7 @@ def write_log(rows, start, countries):
     with open(LOGS_DIR / name, "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         for row in rows:
-            # datum kao u zadatku
+            # datum u formatu iz zadatka
             date = datetime.strptime(row["InvoiceDate"], "%Y-%m-%d %H:%M:%S")
             row["InvoiceDate"] = date.strftime("%m/%d/%Y %H:%M")
             # kod zemlje i region, npr 1001-3
@@ -95,8 +99,9 @@ def write_log(rows, start, countries):
             writer.writerow([row[col] for col in cols])
 
 
+# vraca zemlje koje tog dana prvi put kupuju
 def find_new_countries(day):
-    # datum prve kupovine za svaku zemlju
+    # pamti kad je koja zemlja prvi put kupila
     first_days = {}
     with open(CSV_PATH, newline="") as f:
         for row in csv.DictReader(f):
@@ -108,30 +113,32 @@ def find_new_countries(day):
     return [name for name, first_day in first_days.items() if first_day == day]
 
 
+# pise nove zemlje u fajl za taj dan
 def write_countries(names, day, countries):
     COUNTRIES_DIR.mkdir(parents=True, exist_ok=True)
     with open(COUNTRIES_DIR / f"{day}.txt", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         for name in names:
             country = countries[name]
-            # bez imena nije prava zemlja
+            # preskace ako nema ime, npr Unspecified
             if country["name"]:
                 writer.writerow([country["code"], country["name"]])
 
 
+# vraca proizvode kupljene tog dana, sa najcescom cenom
 def collect_products(day_start):
-    # kupovine tog dana po sifri proizvoda
+    # skuplja kupovine po sifri proizvoda
     by_code = {}
     for row in read_rows(day_start, day_start + timedelta(days=1)):
         by_code.setdefault(row["StockCode"], []).append(row)
 
     products = []
     for code, rows in by_code.items():
-        # cena 0 samo ako nema druge
+        # izbacuje cenu 0, osim ako nema druge
         rows = [row for row in rows if float(row["Price"]) > 0] or rows
-        # najcesca cena
+        # uzima najcescu cenu
         price = Counter(row["Price"] for row in rows).most_common(1)[0][0]
-        # prvi opis koji nije prazan
+        # uzima prvi opis koji nije prazan
         description = next(
             (row["Description"] for row in rows if row["Description"]), ""
         )
@@ -139,10 +146,28 @@ def collect_products(day_start):
     return products
 
 
+# pise proizvode i cene u fajl za taj dan
 def write_products(products, day):
     PRODUCTS_DIR.mkdir(parents=True, exist_ok=True)
     with open(PRODUCTS_DIR / f"{day}.txt", "w", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows(products)
+
+
+# radi sve za jedan sat, pa pamti sledeci
+def run_hour(countries):
+    start = read_state()
+    day = start.date()
+    # zemlje pise jednom dnevno, ako fajl ne postoji
+    if not (COUNTRIES_DIR / f"{day}.txt").exists():
+        write_countries(find_new_countries(day), day, countries)
+    # isto i za proizvode
+    if not (PRODUCTS_DIR / f"{day}.txt").exists():
+        write_products(collect_products(start.replace(hour=0)), day)
+    rows = read_rows(start, start + timedelta(hours=1))
+    write_log(rows, start, countries)
+    # pamti sledeci sat, da zna odakle nastavlja
+    write_state(start + timedelta(hours=1))
+    print(start, len(rows))
 
 
 def main():
@@ -153,19 +178,7 @@ def main():
 
     countries = load_countries()
     for _ in range(args.hours):
-        start = read_state()
-        day = start.date()
-        # nove zemlje jednom dnevno
-        if not (COUNTRIES_DIR / f"{day}.txt").exists():
-            write_countries(find_new_countries(day), day, countries)
-        # cene jednom dnevno
-        if not (PRODUCTS_DIR / f"{day}.txt").exists():
-            write_products(collect_products(start.replace(hour=0)), day)
-        rows = read_rows(start, start + timedelta(hours=1))
-        write_log(rows, start, countries)
-        # sledeci sat, tek posle loga
-        write_state(start + timedelta(hours=1))
-        print(start, len(rows))
+        run_hour(countries)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,53 @@
+services:
+  namenode:
+    image: apache/hadoop:3.4.3
+    platform: linux/amd64
+    user: root
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    ports:
+      - 9870:9870
+    environment:
+      CORE-SITE.XML_fs.defaultFS: hdfs://namenode:8020
+      HDFS-SITE.XML_dfs.replication: "2"
+      HDFS-SITE.XML_dfs.namenode.name.dir: /data/name
+      ENSURE_NAMENODE_DIR: /data/name
+      HADOOP_HEAPSIZE_MAX: 512m
+    volumes:
+      - namenode_data:/data
+      - ./data/out:/out:ro
+
+  datanode1:
+    image: apache/hadoop:3.4.3
+    platform: linux/amd64
+    user: root
+    hostname: datanode1
+    command: ["hdfs", "datanode"]
+    environment:
+      CORE-SITE.XML_fs.defaultFS: hdfs://namenode:8020
+      HDFS-SITE.XML_dfs.datanode.data.dir: /data/blocks
+      HADOOP_HEAPSIZE_MAX: 512m
+    volumes:
+      - datanode1_data:/data
+    depends_on:
+      - namenode
+
+  datanode2:
+    image: apache/hadoop:3.4.3
+    platform: linux/amd64
+    user: root
+    hostname: datanode2
+    command: ["hdfs", "datanode"]
+    environment:
+      CORE-SITE.XML_fs.defaultFS: hdfs://namenode:8020
+      HDFS-SITE.XML_dfs.datanode.data.dir: /data/blocks
+      HADOOP_HEAPSIZE_MAX: 512m
+    volumes:
+      - datanode2_data:/data
+    depends_on:
+      - namenode
+
+volumes:
+  namenode_data:
+  datanode1_data:
+  datanode2_data:
