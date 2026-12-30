@@ -1,10 +1,25 @@
 import os
 from datetime import timedelta
 
+from airflow.providers.smtp.notifications.smtp import SmtpNotifier
 from docker.types import Mount
 
 # folder projekta na mac-u
 PROJECT = os.environ["PROJECT_HOST"]
+
+# mejl kad task padne, kaze koji task i za koji datum
+failure_email = SmtpNotifier(
+    from_email="airflow@jdp.local",
+    to="admin@jdp.local",
+    subject="Job failed: {{ ti.dag_id }}.{{ ti.task_id }}",
+    html_content="""
+        <p>DAG: {{ ti.dag_id }}</p>
+        <p>Task: {{ ti.task_id }}</p>
+        <p>Date: {{ logical_date }}</p>
+        <p>Error: {{ exception }}</p>
+        <p><a href="{{ ti.log_url }}">Open log</a></p>
+    """,
+)
 
 # vazi za sve taskove
 default_args = {
@@ -12,6 +27,7 @@ default_args = {
     "retries": 1,  # kad task padne, proba jos jednom
     "retry_delay": timedelta(minutes=1),
     "execution_timeout": timedelta(minutes=10),
+    "on_failure_callback": failure_email,  # tek kad padne i drugi pokusaj
 }
 
 

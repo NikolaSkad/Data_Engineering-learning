@@ -94,6 +94,12 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
+  # lazni mejl server, hvata mejlove i prikazuje ih na 8025
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - 8025:8025
+
   airflow:
     image: apache/airflow:3.4.0
     environment:
@@ -105,6 +111,12 @@ services:
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/passwords.json
       AIRFLOW_USER: ${AIRFLOW_USER}
       AIRFLOW_PASSWORD: ${AIRFLOW_PASSWORD}
+      # adresa za linkove u mejlu
+      AIRFLOW__API__BASE_URL: http://localhost:8083
+      # adresa koju taskovi koriste unutar kontejnera
+      AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://localhost:8080/execution/
+      # server za slanje mejlova
+      AIRFLOW_CONN_SMTP_DEFAULT: '{"conn_type": "smtp", "host": "mailpit", "port": 1025, "extra": {"disable_ssl": true, "disable_tls": true}}'
       # putanja projekta na mac-u, treba za kontejnere koje airflow pali
       PROJECT_HOST: ${PWD}
     # upise lozinku u fajl, pa pokrene airflow
