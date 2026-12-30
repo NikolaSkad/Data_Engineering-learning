@@ -47,7 +47,40 @@ services:
     depends_on:
       - namenode
 
+  spark:
+    image: apache/spark:3.5.3-scala2.12-java17-ubuntu
+    command: sleep infinity
+    environment:
+      HADOOP_USER_NAME: root
+    volumes:
+      - ./jobs:/opt/jobs:ro
+      - ./spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+  metastore:
+    image: apache/hive:3.1.3
+    platform: linux/amd64
+    user: root
+    environment:
+      SERVICE_NAME: metastore
+      # memorija, baza sa opisima tabela, folder za tabele
+      SERVICE_OPTS: >-
+        -Xmx512m
+        -Djavax.jdo.option.ConnectionURL=jdbc:derby:;databaseName=/data/metastore_db;create=true
+        -Dmetastore.warehouse.dir=hdfs://namenode:8020/user/hive/warehouse
+    # ako baza vec postoji, ne pravi je ponovo
+    entrypoint:
+      - bash
+      - -c
+      - |
+        if [ -d /data/metastore_db ]; then export IS_RESUME=true; fi
+        exec /entrypoint.sh
+    volumes:
+      - metastore_data:/data
+    depends_on:
+      - namenode
+
 volumes:
   namenode_data:
   datanode1_data:
   datanode2_data:
+  metastore_data:
