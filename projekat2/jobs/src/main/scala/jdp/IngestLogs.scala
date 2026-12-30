@@ -3,7 +3,6 @@ package jdp
 import java.sql.Timestamp
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import org.apache.spark.sql.SparkSession
 import scala.util.Try
 import org.apache.spark.sql.functions.{floor, hour, to_date}
 
@@ -59,15 +58,8 @@ object IngestLogs {
     // grupa mora da krene u 0, 4, 8, 12, 16 ili 20h, inace bi prepisala pola tudje
     require(batchStart.getHour % 4 == 0, "batch must start at 00, 04, 08, 12, 16 or 20")
 
-    val spark = SparkSession
-      .builder()
-      .appName("ingest-logs")
-      .config("spark.sql.sources.partitionOverwriteMode", "dynamic")
-      .enableHiveSupport()
-      .getOrCreate()
+    val spark = Common.createSpark("ingest-logs")
     import spark.implicits._
-
-    spark.sparkContext.setLogLevel("WARN")
 
     // ako neki fajl ne postoji, job pada
     val lines = spark.sparkContext.textFile(logPaths(batchStart).mkString(","))
