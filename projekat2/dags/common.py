@@ -1,5 +1,6 @@
 import os
 from datetime import timedelta
+from typing import Any
 
 from airflow.providers.smtp.notifications.smtp import SmtpNotifier
 from docker.types import Mount
@@ -22,7 +23,7 @@ failure_email = SmtpNotifier(
 )
 
 # vazi za sve taskove
-default_args = {
+default_args: dict[str, Any] = {
     "owner": "nikola",
     "retries": 1,  # kad task padne, proba jos jednom
     "retry_delay": timedelta(minutes=1),
@@ -39,7 +40,7 @@ def mount(source, target, read_only=True):
 
 
 # kontejner prodavnice, pravi fajlove i salje ih na hdfs
-shop = {
+shop: dict[str, Any] = {
     "image": "apache/hadoop:3.4.3",
     "user": "root",
     "environment": {
@@ -58,7 +59,7 @@ shop = {
 }
 
 # kontejner za spark job-ove
-spark = {
+spark: dict[str, Any] = {
     "image": "apache/spark:3.5.3-scala2.12-java17-ubuntu",
     "environment": {"HADOOP_USER_NAME": "root"},
     "mounts": [
