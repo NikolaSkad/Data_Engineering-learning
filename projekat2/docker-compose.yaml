@@ -15,7 +15,6 @@ services:
       HADOOP_HEAPSIZE_MAX: 512m
     volumes:
       - namenode_data:/data
-      - ./data/out:/out:ro
 
   datanode1:
     image: apache/hadoop:3.4.3
@@ -54,6 +53,8 @@ services:
       HADOOP_USER_NAME: root
     volumes:
       - ./jobs:/opt/jobs:ro
+      - ./scripts:/opt/scripts:ro
+      - ./logs:/opt/logs
       - ./spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
 
   metastore:
@@ -79,8 +80,55 @@ services:
     depends_on:
       - namenode
 
+  # baza za airflow
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d airflow"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+  airflow:
+    image: apache/airflow:3.4.0
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # login, korisnik i lozinka su u .env
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: ${AIRFLOW_USER}:admin
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/passwords.json
+      AIRFLOW_USER: ${AIRFLOW_USER}
+      AIRFLOW_PASSWORD: ${AIRFLOW_PASSWORD}
+      # putanja projekta na mac-u, treba za kontejnere koje airflow pali
+      PROJECT_HOST: ${PWD}
+    # upise lozinku u fajl, pa pokrene airflow
+    command:
+      - bash
+      - -c
+      - |
+        echo "{\"$$AIRFLOW_USER\": \"$$AIRFLOW_PASSWORD\"}" > /opt/airflow/passwords.json
+        exec airflow standalone
+    ports:
+      - 8083:8080
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - airflow_logs:/opt/airflow/logs
+      # da airflow moze da pali druge kontejnere
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   namenode_data:
   datanode1_data:
   datanode2_data:
   metastore_data:
+  postgres_data:
+  airflow_logs:

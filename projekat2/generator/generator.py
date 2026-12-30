@@ -153,32 +153,51 @@ def write_products(products, day):
         csv.writer(f, lineterminator="\n").writerows(products)
 
 
-# radi sve za jedan sat, pa pamti sledeci
-def run_hour(countries):
-    start = read_state()
-    day = start.date()
-    # zemlje pise jednom dnevno, ako fajl ne postoji
-    if not (COUNTRIES_DIR / f"{day}.txt").exists():
-        write_countries(find_new_countries(day), day, countries)
-    # isto i za proizvode
-    if not (PRODUCTS_DIR / f"{day}.txt").exists():
-        write_products(collect_products(start.replace(hour=0)), day)
+# pise dnevne fajlove: nove zemlje i cene proizvoda
+def run_day(day, countries):
+    write_countries(find_new_countries(day), day, countries)
+    write_products(collect_products(datetime(day.year, day.month, day.day)), day)
+
+
+# pise log za jedan sat
+def run_hour(start, countries):
     rows = read_rows(start, start + timedelta(hours=1))
     write_log(rows, start, countries)
-    # pamti sledeci sat, da zna odakle nastavlja
-    write_state(start + timedelta(hours=1))
     print(start, len(rows))
 
 
+# nastavlja od sata iz state.txt, pa pamti sledeci
+def run_from_state(countries):
+    start = read_state()
+    # dnevne fajlove pise jednom dnevno, ako ne postoje
+    if not (PRODUCTS_DIR / f"{start.date()}.txt").exists():
+        run_day(start.date(), countries)
+    run_hour(start, countries)
+    # pamti sledeci sat, da zna odakle nastavlja
+    write_state(start + timedelta(hours=1))
+
+
+# bez --start i --day nastavlja gde je stao, a airflow mu kaze tacan sat ili dan
 def main():
-    # --hours 24 za ceo dan
     parser = argparse.ArgumentParser()
+    # --hours 24 za ceo dan
     parser.add_argument("--hours", type=int, default=1)
+    # --start "2010-12-01 08" pravi logove od tog sata
+    parser.add_argument("--start")
+    # --day 2010-12-01 pravi samo dnevne fajlove
+    parser.add_argument("--day")
     args = parser.parse_args()
 
     countries = load_countries()
-    for _ in range(args.hours):
-        run_hour(countries)
+    if args.day:
+        run_day(datetime.strptime(args.day, "%Y-%m-%d").date(), countries)
+    elif args.start:
+        start = datetime.strptime(args.start, "%Y-%m-%d %H")
+        for i in range(args.hours):
+            run_hour(start + timedelta(hours=i), countries)
+    else:
+        for _ in range(args.hours):
+            run_from_state(countries)
 
 
 if __name__ == "__main__":
